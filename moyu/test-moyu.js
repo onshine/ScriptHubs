@@ -64,8 +64,23 @@ eq("dual calendars", E.selectEvents("生日:1990年3月14日$阳历$农历", day
 eq("bad entries do not break others", (() => { const r = E.selectEvents("<不存在的节>&坏的&<春节>", day(2026,10,21), 400); return [r.errors.length, r.events.map(e => e.name)]; })(), [2,["春节"]]);
 const nt = E.notificationText(E.selectEvents("<春节>&A:10月27日$农历#祝福A", day(2027,2,6), 400).events, { days: 400, almanac: false }, { today: day(2027,2,6) });
 eq("notification title", /^【来摸鱼啦】2月6日 农历正月初一$/.test(nt.title), true);
-eq("notification today line", /今天就是春节/.test(nt.body), true);
+eq("notification today line", /今天就是.*春节/.test(nt.body), true);
 eq("notification shows lunar date", /农历十月廿七/.test(nt.body), true);
+// 二十四节气（天文算法逐年不同）与成组写法
+eq("24 solar terms count", E.selectEvents("<二十四节气>", day(2026,1,1), 400).events.length, 24);
+eq("jieqi 2026 dates", ["立春","清明","冬至"].map(n => E.selectEvents("<"+n+">", day(2026,1,1), 400).events[0].iso), ["2026-02-04","2026-04-05","2026-12-22"]);
+eq("jieqi 2027 dates", ["立春","雨水","立冬"].map(n => E.selectEvents("<"+n+">", day(2027,1,1), 400).events[0].iso), ["2027-02-04","2027-02-19","2027-11-07"]);
+eq("jieqi across new year", next(day(2026,12,21), "<冬至>"), [["冬至","2026-12-22",1,null]]);
+eq("jieqi label", E.selectEvents("<冬至>", day(2026,12,21), 10).events[0].label, "二十四节气");
+eq("jieqi not shifted by holiday", (() => { const e = E.selectEvents("<清明>", day(2026,3,1), 40).events[0]; return [e.iso, e.trueDate, /假期/.test(e.note)]; })(), ["2026-04-05","2026-04-05",true]);
+eq("jieqi group dedupe", E.selectEvents("<节气>&<冬至>&<冬至>", day(2026,12,1), 40).events.map(e => e.name), ["大雪","冬至","小寒"]);
+// 国际节日
+eq("thanksgiving 2026", next(day(2026,1,1), "<感恩节>"), [["感恩节","2026-11-26",329,null]]);
+eq("thanksgiving 2027", next(day(2027,1,1), "<感恩节>"), [["感恩节","2027-11-25",328,null]]);
+eq("easter 2026/2027", [2026,2027].map(y => E.selectEvents("<复活节>", day(y,1,1), 400).events[0].iso), ["2026-04-05","2027-03-28"]);
+eq("international group dates", next(day(2026,1,1), "<国际节日>").map(v => v[0] + "=" + v[1]), ["情人节=2026-02-14","白色情人节=2026-03-14","愚人节=2026-04-01","复活节=2026-04-05","母亲节=2026-05-10","父亲节=2026-06-21","万圣夜=2026-10-31","万圣节=2026-11-01","感恩节=2026-11-26","平安夜=2026-12-24","圣诞节=2026-12-25"]);
+eq("group dedupe", E.selectEvents("<国际节日>&<圣诞节>&<圣诞节>", day(2026,12,1), 40).events.map(e => e.name), ["平安夜","圣诞节"]);
+eq("world days group ok", E.selectEvents("<国际日>", day(2026,1,1), 400).errors, []);
 console.log(`pass=${pass} fail=${fail}`);
 process.exitCode = fail ? 1 : 0;
 

@@ -1,9 +1,9 @@
 // 摸鱼来啦 · Loon 外壳（ScriptHubs 版）
-// 脚本版本：R1.1.1（见下方 SCRIPT_VERSION，须与本行一致）
+// 脚本版本：R1.2.0（见下方 SCRIPT_VERSION，须与本行一致）
 // 上游原作：Yuheng0101/X Tasks/moyu.js v1.3.2（@yuheng），本版在其基础上修复农历生日、跨年与假期排版
 // 内置依赖：6tail/lunar-javascript 1.7.7（MIT License，Copyright (c) 2018 6tail）
 // 仓库：https://github.com/onshine/ScriptHubs ；原脚本免责声明：仅供学习研究，禁止商业用途
-// 版本：R1.1.1
+// 版本：R1.2.0
 
 // ===== moyu:lunar:start =====
 let Calendar = (function () {
@@ -17,9 +17,9 @@ const SETTINGS_ICON = "https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/67/
 
 // 脚本内部已内置农历库；外层 declare 只是为了保持表达式独立、便于检查语法
 
-const SCRIPT_VERSION = "R1.1.1";
+const SCRIPT_VERSION = "R1.2.0";
 const UPSTREAM = "https://github.com/Yuheng0101/X/blob/main/Tasks/moyu.js";
-const DEFAULT_FESTIVALS = "<元宵节>&<清明节>&<劳动节>&<端午节>&<中秋节>&<国庆节>&<元旦>&<春节>&<母亲节>&<儿童节>&<父亲节>&<七夕节>&<情人节>";
+const DEFAULT_FESTIVALS = "<二十四节气>&<国际节日>&<元宵节>&<劳动节>&<端午节>&<中秋节>&<国庆节>&<元旦>&<春节>&<母亲节>&<儿童节>&<父亲节>&<七夕节>&<情人节>";
 const DAY_MS = 86400000;
 var EMOJI_RE = new RegExp("[\\u2600-\\u27bf\\u{1f300}-\\u{1faff}]\\uFE0F?", "gu");
 var EMOJI_HEAD_RE = new RegExp("^[\\u2600-\\u27bf\\u{1f300}-\\u{1faff}]\\uFE0F?", "u");
@@ -125,12 +125,51 @@ function lunarCandidate(event, year, options) {
   return { date: parts(lunar.getSolar()), lunarYear: year,
     label: "农历" + lunar.getMonthInChinese() + "月" + lunar.getDayInChinese(), note };
 }
+// —— 二十四节气 ——
+// 顺序与常用读法一致（立春→大寒）；日期由内置农历库按天文算法逐年计算
+const JIEQI_NAMES = ["立春","雨水","惊蛰","春分","清明","谷雨","立夏","小满","芒种","夏至","小暑","大暑","立秋","处暑","白露","秋分","寒露","霜降","立冬","小雪","大雪","冬至","小寒","大寒"];
+// getJieQiTable() 跨年部分用拼音键（如 DONG_ZHI），这里映射回中文名
+const JIEQI_PINYIN = { LI_CHUN:"立春", YU_SHUI:"雨水", JING_ZHE:"惊蛰", CHUN_FEN:"春分", QING_MING:"清明", GU_YU:"谷雨", LI_XIA:"立夏", XIAO_MAN:"小满", MANG_ZHONG:"芒种", XIA_ZHI:"夏至", XIAO_SHU:"小暑", DA_SHU:"大暑", LI_QIU:"立秋", CHU_SHU:"处暑", BAI_LU:"白露", QIU_FEN:"秋分", HAN_LU:"寒露", SHUANG_JIANG:"霜降", LI_DONG:"立冬", XIAO_XUE:"小雪", DA_XUE:"大雪", DONG_ZHI:"冬至", XIAO_HAN:"小寒", DA_HAN:"大寒" };
+const JIEQI_CACHE = {};
+function jieqiYearMap(year) {
+  if (JIEQI_CACHE[year]) return JIEQI_CACHE[year];
+  const map = {};
+  // 农历库的节气表以「农历年」为单位，前后各取一年再按公历年过滤，确保 24 个都在
+  for (const anchor of [year - 1, year, year + 1]) {
+    let table;
+    try { table = Solar.fromYmd(anchor, 6, 1).getLunar().getJieQiTable(); } catch (_) { continue; }
+    for (const key of Object.keys(table)) {
+      const name = JIEQI_PINYIN[key] || key;
+      if (!JIEQI_NAMES.includes(name)) continue;
+      const solar = table[key];
+      if (!solar || solar.getYear() !== year || map[name]) continue;
+      map[name] = { year: solar.getYear(), month: solar.getMonth(), day: solar.getDay() };
+    }
+  }
+  JIEQI_CACHE[year] = map;
+  return map;
+}
+// 复活节（西方教会，公历）：复活节是春分后第一个满月后的第一个星期日，用匿名格里高利算法
+function easterDate(year) {
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  return { year, month: Math.floor(n / 31), day: (n % 31) + 1 };
+}
 function solarCandidate(event, year) {
   let date;
   if (event.kind === "qingming") {
     const term = Solar.fromYmd(year, 6, 1).getLunar().getJieQiTable()["清明"];
     if (!term || term.getYear() !== year) throw new Error("无法取得本年清明节气");
     date = parts(term);
+  } else if (event.kind === "jieqi") {
+    const term = jieqiYearMap(year)[event.term || event.name];
+    if (!term) throw new Error("无法取得本年" + (event.term || event.name) + "节气");
+    date = term;
+  } else if (event.kind === "easter") {
+    date = easterDate(year);
   } else if (event.kind === "weekday") {
     const first = new Date(Date.UTC(year, event.month - 1, 1)).getUTCDay();
     date = { year, month: event.month, day: 1 + (event.weekday - first + 7) % 7 + 7 * (event.nth - 1) };
@@ -138,7 +177,11 @@ function solarCandidate(event, year) {
     if (event.day > SolarUtil.getDaysOfMonth(year, event.month)) return null;
     date = { year, month: event.month, day: event.day };
   }
-  return { date, label: "公历" + date.month + "月" + date.day + "日", note: "" };
+  const label = event.kind === "jieqi" ? "二十四节气"
+    : event.kind === "easter" ? "春分月圆后首个星期日"
+    : event.kind === "weekday" ? "公历" + date.month + "月第" + event.nth + "个星期" + "日一二三四五六"[event.weekday]
+    : "公历" + date.month + "月" + date.day + "日";
+  return { date, label, note: "" };
 }
 function nextOccurrence(event, today, options = {}) {
   const settings = { shortMonth: "last", leapMonth: "regular", ...options };
@@ -199,8 +242,8 @@ function shiftForHoliday(event) {
   if (!hit) return event;
   const note = event.note ? event.note + '；' : '';
   const lastDay = hit.end, before = moveDate(hit.start, -1);
-  if (!event.builtin) {
-    // 普通生日（含长辈寿辰）不挪日期，只提示当天在假期内
+  if (!event.builtin || event.fixed) {
+    // 普通生日（含长辈寿辰）与节气不挪日期，只提示当天在假期内
     return { ...event, note: note + '当天在' + (dayIndex(hit.end) - dayIndex(hit.start) + 1) + '天假期内' };
   }
   const isHead = /春节|元旦|劳动节|国庆节/.test(event.name);
@@ -226,8 +269,41 @@ const BUILTINS = {
   "建军节": { kind: "solar", month: 8, day: 1 },
   "教师节": { kind: "solar", month: 9, day: 10 },
   "国庆节": { kind: "solar", month: 10, day: 1, text: "热烈庆祝祖国华诞🎇 愿山河无恙，烟火寻常！祝你假期收获满满的快乐！" },
-  "平安夜": { kind: "solar", month: 12, day: 24 },
-  "圣诞节": { kind: "solar", month: 12, day: 25 },
+  "平安夜": { kind: "solar", month: 12, day: 24, text: "苹果🍎蜡烛🕯️ 平安夜的钟声里，愿你平安喜乐，岁岁无忧～" },
+  "圣诞节": { kind: "solar", month: 12, day: 25, text: "圣诞树🎄铃铛🔔 愿你的袜子里装满惊喜，快乐一整年～" },
+  // 国际节日（公历固定日）
+  "白色情人节": { kind: "solar", month: 3, day: 14, text: "白色巧克力🍫 甜甜的心意，今天换我回礼啦～" },
+  "消费者权益日": { kind: "solar", month: 3, day: 15 },
+  "世界湿地日": { kind: "solar", month: 2, day: 2 },
+  "世界睡眠日": { kind: "solar", month: 3, day: 21 },
+  "世界水日": { kind: "solar", month: 3, day: 22 },
+  "世界气象日": { kind: "solar", month: 3, day: 23 },
+  "世界卫生日": { kind: "solar", month: 4, day: 7 },
+  "世界地球日": { kind: "solar", month: 4, day: 22, text: "🌍 善待地球，就是善待自己。今天少用一点塑料吧～" },
+  "世界读书日": { kind: "solar", month: 4, day: 23, text: "翻开一本书📖 让世界慢下来～" },
+  "世界微笑日": { kind: "solar", month: 5, day: 8, text: "笑一个吧😊 好心情会传染～" },
+  "国际护士节": { kind: "solar", month: 5, day: 12 },
+  "国际家庭日": { kind: "solar", month: 5, day: 15 },
+  "国际博物馆日": { kind: "solar", month: 5, day: 18 },
+  "世界无烟日": { kind: "solar", month: 5, day: 31 },
+  "世界环境日": { kind: "solar", month: 6, day: 5 },
+  "世界海洋日": { kind: "solar", month: 6, day: 8 },
+  "世界献血日": { kind: "solar", month: 6, day: 14 },
+  "国际禁毒日": { kind: "solar", month: 6, day: 26 },
+  "世界人口日": { kind: "solar", month: 7, day: 11 },
+  "国际和平日": { kind: "solar", month: 9, day: 21 },
+  "世界旅游日": { kind: "solar", month: 9, day: 27 },
+  "世界精神卫生日": { kind: "solar", month: 10, day: 10 },
+  "世界粮食日": { kind: "solar", month: 10, day: 16 },
+  "联合国日": { kind: "solar", month: 10, day: 24 },
+  "万圣夜": { kind: "solar", month: 10, day: 31, text: "南瓜灯亮起🎃 糖果准备就绪，今晚的快乐不设限～" },
+  "万圣节": { kind: "solar", month: 11, day: 1, text: "不给糖就捣蛋👻 愿生活像糖果一样甜～" },
+  "世界艾滋病日": { kind: "solar", month: 12, day: 1 },
+  "国际残疾人日": { kind: "solar", month: 12, day: 3 },
+  "世界人权日": { kind: "solar", month: 12, day: 10 },
+  // 国际节日（每年浮动）
+  "复活节": { kind: "easter", text: "彩蛋滚起来🥚🐰 万物复苏，愿好运悄悄发芽～" },
+  "感恩节": { kind: "weekday", month: 11, weekday: 4, nth: 4, text: "感恩相遇，感谢陪伴🦃 愿你所念皆温暖，所遇皆善意～" },
   // 农历节日（每年按农历月日换算；公历只用于展示）
   "春节": { kind: "lunar", month: 1, day: 1, text: "🧨辞旧迎新，愿新的一年三餐烟火暖，四季皆安康，好运追着你跑！" },
   "元宵节": { kind: "lunar", month: 1, day: 15, text: "花灯闪烁✨，团圆时刻！愿日子像烟花般绚烂🎆" },
@@ -242,6 +318,23 @@ const BUILTINS = {
   "南方小年": { kind: "lunar", month: 12, day: 24 },
   "除夕": { kind: "lunar", month: 12, day: 30, shortMonth: "last" }
 };
+// 二十四节气：日期逐年按内置农历库的天文算法计算（不是固定公历日），不参与假期挪动
+const JIEQI_BUILTINS = {};
+for (const name of JIEQI_NAMES) {
+  JIEQI_BUILTINS[name] = { kind: "jieqi", term: name, fixed: true };
+}
+JIEQI_BUILTINS["清明"].text = "气清景明，万物皆显🌿 春耕正当时，宜踏青、放风筝～";
+JIEQI_BUILTINS["立春"].text = "东风解冻，万物复苏🌱 新一年的春天开始啦～";
+JIEQI_BUILTINS["冬至"].text = "冬至大如年🥟 北方饺子南方汤圆，记得吃一口热乎的～";
+Object.assign(BUILTINS, JIEQI_BUILTINS);
+// 成组写法：<二十四节气>、<国际节日>、<国际日>，展开成一组内置节日（重复项自动去重）
+const BUILTIN_GROUPS = {
+  "二十四节气": JIEQI_NAMES,
+  "节气": JIEQI_NAMES,
+  "国际节日": ["情人节", "白色情人节", "愚人节", "复活节", "母亲节", "父亲节", "万圣夜", "万圣节", "感恩节", "平安夜", "圣诞节"],
+  "国际日": ["世界湿地日", "妇女节", "消费者权益日", "世界睡眠日", "世界水日", "世界气象日", "世界卫生日", "世界地球日", "世界读书日", "世界微笑日", "国际护士节", "国际家庭日", "国际博物馆日", "世界无烟日", "儿童节", "世界环境日", "世界海洋日", "世界献血日", "国际禁毒日", "世界人口日", "国际和平日", "世界旅游日", "世界精神卫生日", "世界粮食日", "联合国日", "世界艾滋病日", "国际残疾人日", "世界人权日"],
+  "世界日": ["世界湿地日", "消费者权益日", "世界睡眠日", "世界水日", "世界气象日", "世界卫生日", "世界地球日", "世界读书日", "世界微笑日", "国际护士节", "国际家庭日", "国际博物馆日", "世界无烟日", "世界环境日", "世界海洋日", "世界献血日", "国际禁毒日", "世界人口日", "国际和平日", "世界旅游日", "世界精神卫生日", "世界粮食日", "联合国日", "世界艾滋病日", "国际残疾人日", "世界人权日"]
+};
 
 function withHoliday(event, today, options) {
   const base = nextOccurrence(event, today, options);
@@ -252,9 +345,16 @@ function withHoliday(event, today, options) {
   result.iso = iso(result.date);
   return result;
 }
+function expandGroups(config) {
+  return String(config).split("&").map(v => v.trim()).filter(Boolean).map(raw => {
+    const hit = raw.match(/^<([^<>]+)>$/);
+    const names = hit && BUILTIN_GROUPS[hit[1]];
+    return names ? names.map(n => "<" + n + ">").join("&") : raw;
+  }).join("&");
+}
 function selectEvents(config, today, remindDays, options = {}) {
   const events = [], errors = [], seen = new Set();
-  for (const raw of config.split("&").map(v => v.trim()).filter(Boolean)) {
+  for (const raw of expandGroups(config).split("&").map(v => v.trim()).filter(Boolean)) {
     let event;
     try { event = parseEvent(raw); } catch (e) { errors.push(e.message); continue; }
     const names = [event.name];
@@ -275,7 +375,7 @@ function selectEvents(config, today, remindDays, options = {}) {
 }
 
 // 展示用 emoji：只影响通知里怎么显示，不影响 <名称> 的匹配
-var EMOJI_TABLE = {"元旦":"🎊","情人节":"💘","妇女节":"🌸","植树节":"🌳","愚人节":"🤡","清明节":"🌱","劳动节":"🛠️","青年节":"🧑‍🎓","母亲节":"🌷","儿童节":"🍭","父亲节":"👔","建军节":"🎖️","教师节":"📚","国庆节":"🎆","平安夜":"🕯️","圣诞节":"🎄","春节":"🧨","元宵节":"🏮","龙抬头":"🐉","端午节":"🥟","七夕节":"💞","中元节":"🕯","中秋节":"🌕","重阳节":"⛰️","腊八节":"🥣","北方小年":"🍬","南方小年":"🍬","除夕":"🎇"};
+var EMOJI_TABLE = {"元旦":"🎊","情人节":"💘","妇女节":"🌸","植树节":"🌳","愚人节":"🤡","清明节":"🌱","劳动节":"🛠️","青年节":"🧑‍🎓","母亲节":"🌷","儿童节":"🍭","父亲节":"👔","建军节":"🎖️","教师节":"📚","国庆节":"🎆","平安夜":"🕯️","圣诞节":"🎄","春节":"🧨","元宵节":"🏮","龙抬头":"🐉","端午节":"🥟","七夕节":"💞","中元节":"🕯","中秋节":"🌕","重阳节":"⛰️","腊八节":"🥣","北方小年":"🍬","南方小年":"🍬","除夕":"🎇","白色情人节":"🤍","消费者权益日":"🛡️","世界湿地日":"🪷","世界睡眠日":"😴","世界水日":"💧","世界气象日":"🌦️","世界卫生日":"🩺","世界地球日":"🌍","世界读书日":"📖","世界微笑日":"😊","国际护士节":"👩‍⚕️","国际家庭日":"👨‍👩‍👧","国际博物馆日":"🏛️","世界无烟日":"🚭","世界环境日":"🌿","世界海洋日":"🌊","世界献血日":"🩸","国际禁毒日":"🚫","世界人口日":"👥","国际和平日":"🕊️","世界旅游日":"✈️","世界精神卫生日":"🧠","世界粮食日":"🍚","联合国日":"🇺🇳","万圣夜":"🎃","万圣节":"👻","世界艾滋病日":"🎗️","国际残疾人日":"♿","世界人权日":"⚖️","复活节":"🐰","感恩节":"🦃","立春":"🌱","雨水":"🌧️","惊蛰":"⚡","春分":"🌸","清明":"🌿","谷雨":"🌾","立夏":"🌞","小满":"🌾","芒种":"🌾","夏至":"☀️","小暑":"🍉","大暑":"🔥","立秋":"🍂","处暑":"🌤️","白露":"💧","秋分":"🍁","寒露":"🍃","霜降":"❄️","立冬":"🧣","小雪":"🌨️","大雪":"❄️","冬至":"🥟","小寒":"🧣","大寒":"🥶"};
 function emojiOf(name) {
   var clean = String(name || "").replace(EMOJI_RE, "").trim();
   return EMOJI_TABLE[clean] || "";
