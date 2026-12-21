@@ -2,7 +2,7 @@
 
 每日一条「摸鱼」通知：今天几号、农历几月几日、距离周末 / 节日 / 生日还有几天，可选带黄历和节日祝福。
 
-- **脚本版本：R1.3.0**
+- **脚本版本：R1.3.1**
 - 安装地址（插件）：`https://raw.githubusercontent.com/onshine/ScriptHubs/main/moyu/Moyu.plugin`
 - 上游原作：`Yuheng0101/X` → `Tasks/moyu.js` v1.3.2（@yuheng）
 - 农历换算：内置 `6tail/lunar-javascript` 1.7.7（MIT）
@@ -26,7 +26,7 @@
 | `moyu_notify_with_media` | 关 | 通知带图（未填图片时用插件图标） |
 | `moyu_custom_notify_img` | 空 | 通知图片链接 |
 | `moyu_debug` | 关 | Loon 日志里打印每个节日的换算结果和备注 |
-| `moyu_bark_key` | 空 | 填了走 Bark 推送（正文完整不截断）；留空走系统通知。可填官方 Key、自建服务器 Key 或完整推送 URL |
+| `moyu_bark_key` | 空 | 填了会**同时**发 Bark 推送（正文完整不截断）和 Loon 通知；留空只发 Loon 通知。可填官方 Key、自建服务器 Key 或完整推送 URL |
 | `moyu_bark_server` | 空 | 自建 Bark 服务器地址（如 `https://bark.example.com`）；用官方 `api.day.app` 留空 |
 | `moyu_bark_group` | `摸鱼来啦` | Bark 通知分组名 |
 
@@ -34,7 +34,7 @@
 
 ### 通知太短？用 Bark 推送
 
-Loon / iOS 系统通知正文只有几行，节日一多就会被截断成「…」。在插件里填上 **Bark 推送 Key**，脚本改走 Bark 推送：正文完整、可下拉展开，并在 Bark App 里留有历史记录；Bark 推送失败会自动回落到 Loon 系统通知。
+Loon / iOS 系统通知正文只有几行，节日一多就会被截断成「…」。在插件里填上 **Bark 推送 Key**，脚本会在发 Loon 通知的同时再推一条 Bark：Bark 正文完整、可下拉展开，并在 Bark App 里留有历史记录（两者同时收到，Bark 失败也不影响 Loon 通知）。
 
 - 官方 Bark（App Store「Bark」）：复制 App 首页的推送地址里的 Key（如 `AbCdEf123456`）填到 `moyu_bark_key`，`moyu_bark_server` 留空。
 - 自建 Bark 服务器：`moyu_bark_key` 填你的 Key，`moyu_bark_server` 填服务器地址（如 `https://bark.example.com`，末尾不用带 `/`）。
@@ -120,7 +120,8 @@ node selftest.js        # 期望 pass=41 fail=0
 
 | 版本 | 说明 |
 |---|---|
-| R1.3.0 | Bark 推送增强：新增 `moyu_bark_server`（自建 Bark 服务器）与 `moyu_bark_group`（分组），Key 支持官方 Key / 自建 Key / 完整推送 URL；推送带 `group`、`isArchive`、`level` 和图标，失败自动回落系统通知；Paperclip 合集同步加入 Bark 参数（解决 Loon 通知正文被截断） |
+| R1.3.1 | **Bark 与 Loon 通知同时发**（不再互斥）；插件里的脚本地址加 `?v=R1.3.1` 破 Loon 脚本缓存（填了 Bark 仍只弹 Loon 通知多半是缓存了旧脚本）；Bark 推送打印目标域名、HTTP 状态和返回内容，`resp.status` 非 200 也按失败处理 |
+| R1.3.0 | Bark 推送增强：新增 `moyu_bark_server`（自建 Bark 服务器）与 `moyu_bark_group`（分组），Key 支持官方 Key / 自建 Key / 完整推送 URL；推送带 `group`、`isArchive`、`level` 和图标；Paperclip 合集同步加入 Bark 参数（解决 Loon 通知正文被截断） |
 | R1.2.0 | 新增 **二十四节气**（按天文算法逐年计算，共 24 个）与 **国际节日**（感恩节、复活节、万圣夜/万圣节、白色情人节等，另含 26 个国际/世界日）；支持 `<二十四节气>` `<国际节日>` `<国际日>` 成组写法；节气不参与假期挪动；默认配置加入 `<二十四节气>&<国际节日>` |
 | R1.1.1 | 黄历宜忌与节气改为分块展示并加图标，新增星座运势 |
 | R1.1.0 | 节日逐条排版 + emoji 图标 |
