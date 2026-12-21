@@ -1,9 +1,9 @@
 // 摸鱼来啦 · Loon 外壳（ScriptHubs 版）
-// 脚本版本：R1.2.0（见下方 SCRIPT_VERSION，须与本行一致）
+// 脚本版本：R1.3.0（见下方 SCRIPT_VERSION，须与本行一致）
 // 上游原作：Yuheng0101/X Tasks/moyu.js v1.3.2（@yuheng），本版在其基础上修复农历生日、跨年与假期排版
 // 内置依赖：6tail/lunar-javascript 1.7.7（MIT License，Copyright (c) 2018 6tail）
 // 仓库：https://github.com/onshine/ScriptHubs ；原脚本免责声明：仅供学习研究，禁止商业用途
-// 版本：R1.2.0
+// 版本：R1.3.0
 
 // ===== moyu:lunar:start =====
 let Calendar = (function () {
@@ -17,7 +17,7 @@ const SETTINGS_ICON = "https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/67/
 
 // 脚本内部已内置农历库；外层 declare 只是为了保持表达式独立、便于检查语法
 
-const SCRIPT_VERSION = "R1.2.0";
+const SCRIPT_VERSION = "R1.3.0";
 const UPSTREAM = "https://github.com/Yuheng0101/X/blob/main/Tasks/moyu.js";
 const DEFAULT_FESTIVALS = "<二十四节气>&<国际节日>&<元宵节>&<劳动节>&<端午节>&<中秋节>&<国庆节>&<元旦>&<春节>&<母亲节>&<儿童节>&<父亲节>&<七夕节>&<情人节>";
 const DAY_MS = 86400000;
@@ -67,9 +67,19 @@ function readSettings() {
     debug: boolean(value("moyu_debug", false)), media: boolean(value("moyu_notify_with_media", false)),
     almanac: boolean(value("moyu_show_almanac", false)), alternate: boolean(value("moyu_show_another_date", false)),
     quote: boolean(value("moyu_quote", false)), image: boolean(value("moyu_notify_with_media", false)) ? (String(value("moyu_custom_notify_img", "")) || DEFAULT_ICON) : "",
-    bark: String(value("moyu_bark_key", "")), shortMonth: value("moyu_short_month", "last"),
-    leapMonth: value("moyu_leap_month", "regular")
+    bark: String(value("moyu_bark_key", "")), barkServer: String(value("moyu_bark_server", "")),
+    barkGroup: String(value("moyu_bark_group", "摸鱼来啦")) || "摸鱼来啦",
+    shortMonth: value("moyu_short_month", "last"), leapMonth: value("moyu_leap_month", "regular")
   };
+}
+// Bark 推送地址：key 可以是官方 key、自建服务器的 key，或直接填完整推送 URL
+function barkEndpoint(key, server) {
+  const k = String(key || "").trim();
+  if (/^https?:\/\//i.test(k)) return k;
+  let base = String(server || "").trim().replace(/\/+$/, "");
+  if (base && !/^https?:\/\//i.test(base)) base = "https://" + base;
+  if (base) return base + "/" + k;
+  return "https://api.day.app/" + k;
 }
 
 function parseEvent(input) {
@@ -472,17 +482,34 @@ function notificationText(selected, settings, ctx) {
 function safeSettings() {
   try { return readSettings(); } catch (err) {
     console.log("[配置] " + (err && err.message ? err.message : err));
-    return { config: DEFAULT_FESTIVALS, days: 50, almanac: false, media: false, bark: "", debug: true };
+    return { config: DEFAULT_FESTIVALS, days: 50, almanac: false, media: false, bark: "", barkServer: "", barkGroup: "摸鱼来啦", debug: true };
   }
 }
 
-async function pushBark(title, body, key) {
-  const url = "https://api.day.app/" + key;
-  const payload = JSON.stringify({ title, body, icon: SETTINGS_ICON });
+async function pushBark(title, body, key, options = {}) {
+  const url = barkEndpoint(key, options.server);
+  const payload = JSON.stringify({
+    title, body,
+    group: options.group || "摸鱼来啦",
+    icon: options.icon || SETTINGS_ICON,
+    level: "active",
+    isArchive: 1
+  });
   return new Promise(resolve => {
     if (typeof $httpClient !== "undefined" && $httpClient.post) {
-      $httpClient.post({ url, headers: { "content-type": "application/json; charset=utf-8" }, body: payload, timeout: 10 },
-        err => resolve(!err));
+      $httpClient.post({
+        url,
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"
+        },
+        body: payload, timeout: 10
+      }, (err, resp, data) => {
+        if (err) { console.log("[Bark] 请求失败：" + err); return resolve(false); }
+        const text = data && typeof data === "string" ? data : "";
+        if (/\"code\"\s*:\s*(?!200)\d+/.test(text)) { console.log("[Bark] 服务器返回：" + text.slice(0, 200)); return resolve(false); }
+        resolve(true);
+      });
     } else resolve(false);
   });
 }
@@ -495,7 +522,7 @@ function postNotification(title, body, options) {
 async function notify(title, body, settings) {
   console.log(title + "\n" + body);
   if (settings.bark) {
-    const ok = await pushBark(title, body, settings.bark);
+    const ok = await pushBark(title, body, settings.bark, { server: settings.barkServer, group: settings.barkGroup, icon: settings.image || SETTINGS_ICON });
     console.log(ok ? "Bark 推送成功" : "Bark 推送失败，回落到系统通知");
     if (ok) return;
   }

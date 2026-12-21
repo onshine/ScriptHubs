@@ -11,6 +11,9 @@ moyu_festival_conf = input,"<二十四节气>&<国际节日>&<元宵节>&<劳动
 moyu = switch,false,tag=【摸鱼来啦】〔日历〕开关,desc=默认关闭；打开后每天推送摸鱼信息、农历日期与节日/生日倒计时
 moyu_cron = input,"09 5 * * *",tag=　└ 执行时间,desc=默认 09 5 * * *，可改（分 时 日 月 周）
 moyu_remind_days = input,"50",tag=　└ 提前多少天提醒,desc=0～3660 的整数，默认 50
+moyu_bark_key = input,"",tag=　└ Bark 推送 Key,desc=填了就走 Bark 推送（通知正文完整显示不截断）；留空走 Loon 系统通知。可填官方 Key、自建服务器 Key 或完整推送 URL
+moyu_bark_server = input,"",tag=　└ Bark 服务器地址,desc=自建 Bark 填服务器地址（如 https://bark.example.com）；官方 api.day.app 留空
+moyu_bark_group = input,"摸鱼来啦",tag=　└ Bark 分组,desc=Bark 通知分组名，默认「摸鱼来啦」
 ssq = switch,true,tag=【彩票查询】双色球等近5种彩票,desc=每晚 21:30 推送最近 15 期 + 今日开奖号码；不需要可关掉
 ssq_cron = input,"30 21 * * *",tag=　└ 执行时间,desc=默认 30 21 * * *（开奖后半小时），可改
 weibotalk = switch,true,tag=【微博超话】签到,desc=签到开关，默认 00 5 * * *
@@ -161,7 +164,7 @@ WeTalk_cron = input,"20 8,20 * * *",tag=　└ 签到时间,desc=默认每天 8:
 
 
 # ==== 【摸鱼来啦】〔日历〕—— 不是签到，不参与 Cookie 抓取与统一汇总 ====
-cron ${moyu_cron} then script("https://raw.githubusercontent.com/onshine/ScriptHubs/main/moyu/moyu.js", {${moyu_festival_conf}, ${moyu_remind_days}}) with enable=${moyu}, tag="01 摸鱼〔日历〕", img_url="https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/67/04/ff/6704ff4c-b49b-de91-70ac-201c62d5296f/AppIcon-0-0-1x_U007emarketing-0-0-0-5-0-0-sRGB-60x60@2x.png/60x60bb.png", timeout=60
+cron ${moyu_cron} then script("https://raw.githubusercontent.com/onshine/ScriptHubs/main/moyu/moyu.js", {${moyu_festival_conf}, ${moyu_remind_days}, ${moyu_bark_key}, ${moyu_bark_server}, ${moyu_bark_group}}) with enable=${moyu}, tag="01 摸鱼〔日历〕", img_url="https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/67/04/ff/6704ff4c-b49b-de91-70ac-201c62d5296f/AppIcon-0-0-1x_U007emarketing-0-0-0-5-0-0-sRGB-60x60@2x.png/60x60bb.png", timeout=60
 
 # ==== 【彩票查询】双色球 / 大乐透 / 福彩3D / 排列三 / 七乐彩 —— 不参与签到汇总 ====
 cron ${ssq_cron} then script("https://gist.githubusercontent.com/onshine/c1aedd94894ac23c0035a810fd631097/raw/ssq.js") with tag="02 彩票查询", img_url="https://raw.githubusercontent.com/58xinian/icon/master/Two_color_ball.png", timeout=300, enable=${ssq}

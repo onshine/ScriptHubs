@@ -8,7 +8,7 @@ const ENGINE = process.env.MOYU_ENGINE || "/tmp/moyu-engine.js";
 const bundle = fs.readFileSync(BUNDLE, "utf8");
 let engine = fs.readFileSync(ENGINE, "utf8");
 engine = engine.replace(/if \(typeof module[\s\S]*$/, "");
-engine += "\n;globalThis.__ENGINE__={nextOccurrence,selectEvents,parseEvent,notificationText,beijingDate,DAY_MS};";
+engine += "\n;globalThis.__ENGINE__={nextOccurrence,selectEvents,parseEvent,notificationText,beijingDate,DAY_MS,barkEndpoint};";
 const sandbox = { console };
 vm.createContext(sandbox);
 const lunar = require(process.env.MOYU_LUNAR || "/tmp/moyu-lunar.js");
@@ -81,6 +81,11 @@ eq("easter 2026/2027", [2026,2027].map(y => E.selectEvents("<复活节>", day(y,
 eq("international group dates", next(day(2026,1,1), "<国际节日>").map(v => v[0] + "=" + v[1]), ["情人节=2026-02-14","白色情人节=2026-03-14","愚人节=2026-04-01","复活节=2026-04-05","母亲节=2026-05-10","父亲节=2026-06-21","万圣夜=2026-10-31","万圣节=2026-11-01","感恩节=2026-11-26","平安夜=2026-12-24","圣诞节=2026-12-25"]);
 eq("group dedupe", E.selectEvents("<国际节日>&<圣诞节>&<圣诞节>", day(2026,12,1), 40).events.map(e => e.name), ["平安夜","圣诞节"]);
 eq("world days group ok", E.selectEvents("<国际日>", day(2026,1,1), 400).errors, []);
+// Bark 推送地址：官方 key / 自建服务器 / 完整 URL
+eq("bark official", E.barkEndpoint("AbCdEf123456", ""), "https://api.day.app/AbCdEf123456");
+eq("bark custom server", E.barkEndpoint("AbCdEf123456", "https://bark.example.com/"), "https://bark.example.com/AbCdEf123456");
+eq("bark full url", E.barkEndpoint("https://bark.example.com/AbCdEf123456", ""), "https://bark.example.com/AbCdEf123456");
+eq("bark server without scheme", E.barkEndpoint("AbCdEf123456", "bark.example.com"), "https://bark.example.com/AbCdEf123456");
 console.log(`pass=${pass} fail=${fail}`);
 process.exitCode = fail ? 1 : 0;
 
