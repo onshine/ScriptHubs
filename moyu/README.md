@@ -2,7 +2,7 @@
 
 每日一条「摸鱼」通知：今天几号、农历几月几日、距离周末 / 节日 / 生日还有几天，可选带黄历和节日祝福。
 
-- **脚本版本：R1.3.1**
+- **脚本版本：R1.3.2**
 - 安装地址（插件）：`https://raw.githubusercontent.com/onshine/ScriptHubs/main/moyu/Moyu.plugin`
 - 上游原作：`Yuheng0101/X` → `Tasks/moyu.js` v1.3.2（@yuheng）
 - 农历换算：内置 `6tail/lunar-javascript` 1.7.7（MIT）
@@ -120,6 +120,7 @@ node selftest.js        # 期望 pass=41 fail=0
 
 | 版本 | 说明 |
 |---|---|
+| R1.3.2 | 修复 Bark 一直发不出去的根因：Loon `$httpClient` 的 `timeout` 单位是**毫秒**，原来写的 `timeout: 10` 等于 10ms 直接超时 → 每次都失败；改为 10000（10 秒）。之前所有版本 Bark 从未成功过，现在才真正可用 |
 | R1.3.1 | **Bark 与 Loon 通知同时发**（不再互斥）；插件里的脚本地址加 `?v=R1.3.1` 破 Loon 脚本缓存（填了 Bark 仍只弹 Loon 通知多半是缓存了旧脚本）；Bark 推送打印目标域名、HTTP 状态和返回内容，`resp.status` 非 200 也按失败处理 |
 | R1.3.0 | Bark 推送增强：新增 `moyu_bark_server`（自建 Bark 服务器）与 `moyu_bark_group`（分组），Key 支持官方 Key / 自建 Key / 完整推送 URL；推送带 `group`、`isArchive`、`level` 和图标；Paperclip 合集同步加入 Bark 参数（解决 Loon 通知正文被截断） |
 | R1.2.0 | 新增 **二十四节气**（按天文算法逐年计算，共 24 个）与 **国际节日**（感恩节、复活节、万圣夜/万圣节、白色情人节等，另含 26 个国际/世界日）；支持 `<二十四节气>` `<国际节日>` `<国际日>` 成组写法；节气不参与假期挪动；默认配置加入 `<二十四节气>&<国际节日>` |

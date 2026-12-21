@@ -164,7 +164,7 @@ WeTalk_cron = input,"20 8,20 * * *",tag=　└ 签到时间,desc=默认每天 8:
 
 
 # ==== 【摸鱼来啦】〔日历〕—— 不是签到，不参与 Cookie 抓取与统一汇总 ====
-cron ${moyu_cron} then script("https://raw.githubusercontent.com/onshine/ScriptHubs/main/moyu/moyu.js?v=R1.3.1", {${moyu_festival_conf}, ${moyu_remind_days}, ${moyu_bark_key}, ${moyu_bark_server}, ${moyu_bark_group}}) with enable=${moyu}, tag="01 摸鱼〔日历〕", img_url="https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/67/04/ff/6704ff4c-b49b-de91-70ac-201c62d5296f/AppIcon-0-0-1x_U007emarketing-0-0-0-5-0-0-sRGB-60x60@2x.png/60x60bb.png", timeout=60
+cron ${moyu_cron} then script("https://raw.githubusercontent.com/onshine/ScriptHubs/main/moyu/moyu.js?v=R1.3.2", {${moyu_festival_conf}, ${moyu_remind_days}, ${moyu_bark_key}, ${moyu_bark_server}, ${moyu_bark_group}}) with enable=${moyu}, tag="01 摸鱼〔日历〕", img_url="https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/67/04/ff/6704ff4c-b49b-de91-70ac-201c62d5296f/AppIcon-0-0-1x_U007emarketing-0-0-0-5-0-0-sRGB-60x60@2x.png/60x60bb.png", timeout=60
 
 # ==== 【彩票查询】双色球 / 大乐透 / 福彩3D / 排列三 / 七乐彩 —— 不参与签到汇总 ====
 cron ${ssq_cron} then script("https://gist.githubusercontent.com/onshine/c1aedd94894ac23c0035a810fd631097/raw/ssq.js") with tag="02 彩票查询", img_url="https://raw.githubusercontent.com/58xinian/icon/master/Two_color_ball.png", timeout=300, enable=${ssq}
