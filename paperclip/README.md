@@ -112,6 +112,20 @@ request if ${url} ~= /…api\.weibo\.cn…/i then script("…/weibotalk.cookie.j
 
 > 驴充充、滔搏已从本外壳移除（原仓库不维护）。
 
+### 顺带附带的 PingMe / WeTalk（车来了上面，两组各 3 条）
+
+不在 Paperclip 的上游也不进它的签到汇总，脚本改用本仓库移植 `ZenmoFeiShi/Qx` v1.0.1 的 Loon 版（**R1.1.0 起**，原 PingMe 的 fmz200 版与 WeTalk 的 CaoXiaoMann 镜像地址已过期/404）：
+
+| | 脚本 | 钩子 | 插件参数 |
+|---|---|---|---|
+| **PingMe** | `pingme/pingme.js?v=R1.1.0` | request `queryBalanceAndBonus\|getProfile\|getInviteCode\|queryInviteInfo` 抓凭证 + response `getInviteCode` 抓邀请码 + cron 签到 | `PingMe` / `PingMe_cron` / `PingMe_policy` |
+| **WeTalk** | `wetalk/wetalk.js?v=R1.1.0` | 同上（域名 `api.wetalkapp.com`） | `WeTalk` / `WeTalk_cron` / `WeTalk_policy` |
+
+- `*_policy` 留空＝跟随 Loon 当前路由；可填策略组/节点名（如 `节点选择`）或 `DIRECT`
+- 首次运行自动迁移旧凭证（`pingme_capture_v3` / `wetalk_accounts_v1`），不用重抓；打开 App 走一遍也会刷新
+- 新版能力：多账号、邀请码自动回填、不可领视频直接跳过、`retcode 100008` 自动改直连重试、视频间隔 30 秒
+- ⚠️ 本合集里的条目与独立的 PingMe/WeTalk 插件二选一，别同时开；已装独立插件的可关掉或删除
+
 ## 三、相比作者原插件的改动
 
 | 问题 | 上游 | 本外壳 |
