@@ -1,17 +1,20 @@
 #!name=WeTalk 签到 + 视频奖励
-#!desc=自动完成 WeTalk 签到与「看视频赚 Coins」，支持多账号（首次打开 WeTalk 登录后自动抓取凭证）。脚本本体来自 ZenmoFeiShi/Qx（CaoXiaoMann/XiaoMan 镜像），用 chavyleung 的 Env 类，Loon 分支齐全；本文件只是补齐官方没给的 Loon 外壳，并确保签到时间可自定义。<b>更新后请删除旧插件重新添加</b>。
-#!author=ZenmoFeiShi（脚本）· Minis（Loon 外壳）
-#!homepage=https://github.com/CaoXiaoMann/XiaoMan/tree/main/Scripts/WeTalk
+#!desc=自动完成 WeTalk 签到与「看视频赚 Coins」：打开 App 自动抓凭证、支持多账号、自动回填邀请码、当日不可领时跳过无效视频请求、遇到 100008 自动改直连重试。脚本移植自 ZenMoFeiShi/Qx wetalk.js v1.0.1 并内置在本仓库。<b>从 R1.0.0 更新后请删除旧插件重新添加</b>。
+#!author=ZenmoFeiShi（原版脚本）· onshine/ScriptHubs（Loon 适配）
+#!homepage=https://github.com/onshine/ScriptHubs/tree/main/wetalk
 #!tag=签到
-#!loon_version=3.5.0(975)
+#!loon_version=3.5.1(983)
+#!date=2026-12-22
 
 [Argument]
-WeTalk = switch,true,tag=启用WeTalk签到,desc=关掉后抓包与定时签到都不执行
+WeTalk = switch,true,tag=启用WeTalk签到,desc=关掉后抓凭证、邀请码回填与定时签到都不执行
 cron = input,"20 8,20 * * *",tag=签到时间,desc=默认每天 8:20 与 20:20 各一次，格式：分 时 日 月 周
+policy = input,"",type=string,tag=出口策略,desc=留空跟随 Loon 当前路由；可填策略组/节点名（如 节点选择）或 DIRECT
 
 [Script]
-request if ${url} ~= /^https:\/\/api\.wetalkapp\.com\/app\/queryBalanceAndBonus/i then script("https://raw.githubusercontent.com/CaoXiaoMann/XiaoMan/main/Scripts/WeTalk/WeTalk.js") with enable=${WeTalk}, tag="WeTalk抓账号", timeout=60
-cron ${cron} then script("https://raw.githubusercontent.com/CaoXiaoMann/XiaoMan/main/Scripts/WeTalk/WeTalk.js") with enable=${WeTalk}, tag="WeTalk签到", timeout=300
+request if ${url} ~= /^https:\/\/api\.wetalkapp\.com\/app\/(queryBalanceAndBonus|getProfile|getInviteCode|queryInviteInfo)/i then script("https://raw.githubusercontent.com/onshine/ScriptHubs/main/wetalk/wetalk.js?v=R1.1.0", {${WeTalk}, ${policy}}) with enable=${WeTalk}, tag="WeTalk获取凭证", timeout=60
+response if ${url} ~= /^https:\/\/api\.wetalkapp\.com\/app\/getInviteCode/i then script("https://raw.githubusercontent.com/onshine/ScriptHubs/main/wetalk/wetalk.js?v=R1.1.0", {${WeTalk}, ${policy}}) with enable=${WeTalk}, tag="WeTalk抓取邀请码", timeout=60, requires_body=true
+cron ${cron} then script("https://raw.githubusercontent.com/onshine/ScriptHubs/main/wetalk/wetalk.js?v=R1.1.0", {${WeTalk}, ${policy}}) with enable=${WeTalk}, tag="WeTalk签到", timeout=600
 
 [MitM]
 hostname = %APPEND% api.wetalkapp.com
