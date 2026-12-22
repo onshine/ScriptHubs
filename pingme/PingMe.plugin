@@ -1,17 +1,20 @@
 #!name=PingMe 签到 + 视频奖励
-#!desc=自动完成 PingMe 签到与「看视频赚 Coins」，支持多账号（首次打开 PingMe 登录后自动抓取凭证）。脚本本体用 fmz200/wool_scripts（奶思改版），本文件只是把它整理成可安装的 Loon 插件：补上官方没给的参数声明，并把写死的签到时间改成可自定义。<b>更新后请删除旧插件重新添加</b>。
-#!author=fmz200 / 怎么肥事 / 奶思（脚本）· Minis（Loon 外壳）
-#!homepage=https://github.com/fmz200/wool_scripts/tree/main/Scripts/PingMe
+#!desc=自动完成 PingMe 签到与「看视频赚 Coins」：打开 App 自动抓凭证、支持多账号、自动回填邀请码、当日不可领时跳过无效视频请求、遇到 100008 自动改直连重试。脚本移植自 ZenMoFeiShi/Qx pingme.js v1.0.1 并内置在本仓库。<b>从 R1.0.0 更新后请删除旧插件重新添加</b>。
+#!author=ZenmoFeiShi（原版脚本）· onshine/ScriptHubs（Loon 适配）
+#!homepage=https://github.com/onshine/ScriptHubs/tree/main/pingme
 #!tag=签到
-#!loon_version=3.5.0(975)
+#!loon_version=3.5.1(983)
+#!date=2026-12-22
 
 [Argument]
-PingMe = switch,true,tag=启用PingMe签到,desc=关掉后抓包与定时签到都不执行
+PingMe = switch,true,tag=启用PingMe签到,desc=关掉后抓凭证、邀请码回填与定时签到都不执行
 cron = input,"30 8,20 * * *",tag=签到时间,desc=默认每天 8:30 与 20:30 各一次，格式：分 时 日 月 周
+policy = input,"",type=string,tag=出口策略,desc=留空跟随 Loon 当前路由；可填策略组/节点名（如 节点选择）或 DIRECT
 
 [Script]
-request if ${url} ~= /^https:\/\/api\.pingmeapp\.net\/app\/queryBalanceAndBonus/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/cookie/get_cookie.js") with enable=${PingMe}, tag="PingMe获取签到参数", timeout=60
-cron ${cron} then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/PingMe/PingMeSignin.js") with enable=${PingMe}, tag="PingMe签到", timeout=300
+request if ${url} ~= /^https:\/\/api\.pingmeapp\.net\/app\/(queryBalanceAndBonus|getProfile|getInviteCode|queryInviteInfo)/i then script("https://raw.githubusercontent.com/onshine/ScriptHubs/main/pingme/pingme.js?v=R1.1.0", {${PingMe}, ${policy}}) with enable=${PingMe}, tag="PingMe获取凭证", timeout=60
+response if ${url} ~= /^https:\/\/api\.pingmeapp\.net\/app\/getInviteCode/i then script("https://raw.githubusercontent.com/onshine/ScriptHubs/main/pingme/pingme.js?v=R1.1.0", {${PingMe}, ${policy}}) with enable=${PingMe}, tag="PingMe抓取邀请码", timeout=60, requires_body=true
+cron ${cron} then script("https://raw.githubusercontent.com/onshine/ScriptHubs/main/pingme/pingme.js?v=R1.1.0", {${PingMe}, ${policy}}) with enable=${PingMe}, tag="PingMe签到", timeout=600
 
 [MitM]
 hostname = %APPEND% api.pingmeapp.net
